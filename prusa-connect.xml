@@ -28,6 +28,28 @@ Notes:&#xD;
   <Requires/>
   <Date>2026-12-29</Date>
   <Changes>
+### 2026-12-29 (v0.1.0-beta.4)
+## Prusa Connect 0.1.0-beta.4
+Prusa Connect is a server you run on your own network. Your printers connect to it, and you use them from its web app and its API. Nothing goes through a cloud service.
+### Which file to download
+| your machine | file |
+|---|---|
+| a Linux PC or NAS, 64-bit Intel or AMD | `prusa_connect_amd64` |
+| a Raspberry Pi Zero 2 W, 3, 4 or 5 with a 64-bit system, or another 64-bit ARM Linux machine | `prusa_connect_aarch64` |
+| a Raspberry Pi 2, Zero 2 W, 3, 4 or 5 with a 32-bit system | `prusa_connect_armv7` |
+| a Raspberry Pi Zero, Zero W or 1 | `prusa_connect_armhf` |
+| Windows on Intel or AMD | `prusa_connect_windows_amd64.exe` |
+| Windows on ARM | `prusa_connect_windows_arm64.exe` |
+| a Mac with an Intel processor | `prusa_connect_macos_amd64` |
+| a Mac with Apple silicon (M1 and later) | `prusa_connect_macos_arm64` |
+These are the full build. Each one carries the web app, the HTTP API, the live event stream, MQTT, SQLite and PostgreSQL storage, and Prometheus metrics. MQTT, the metrics and PostgreSQL stay off until the configuration file turns them on.
+The `prusa_connect_minimal_*` files are a smaller Linux build for the same four processors. It has the API and the printer connection, and it has no web app, no MQTT, no metrics and no PostgreSQL.
+### What changed
+#### Security
+- POST /api/v1/modules installs only a release this server's catalogue names: a row of `index.json` in the modules directory, `core.modules_local` or the marketplace. A `from` or `sha256` that differs from the row is refused with `MODULE_SOURCE_NOT_LISTED`, so an address or digest no longer comes from the request. To install a release that was installed by address before, list it in `index.json` with its `sha256`, or run `prusa-connect module add -from`, which is unchanged.
+- A storage is refused when its directory overlaps a folder this server keeps its own files in, such as `core.modules` or the folder of `core.overlay`. PUT /api/v1/resources/storage/{name} answers `REQUEST_INVALID` and a declared storage stays `failed`; move its files to a folder of its own and set `root` or `path` to it.
+- The web app's page is sent with a Content-Security-Policy that limits a module's scripts, images, fonts, frames and requests to the server's own origin. The policy is defence in depth, because a module can still send data by opening another site in the window. `core.frontend.content_security_policy: report-only` reports what the policy would block without blocking it.
+
 ### 2026-12-29
 - Marked Unraid template as Beta while upstream Prusa Connect remains in beta.
 - Added OCI image labels and bare semver tags to GitHub Actions workflow.
