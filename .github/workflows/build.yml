@@ -1,4 +1,4 @@
-name: Build and Push Prusa Connect
+  name: Build and Push Prusa Connect
 
 on:
   schedule:
@@ -21,7 +21,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
@@ -131,3 +131,48 @@ jobs:
             org.opencontainers.image.created=${{ github.event.head_commit.timestamp || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Update prusa-connect.xml changelog
+        if: steps.check.outputs.skip != 'true' && steps.release.outputs.tag != 'main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          NOTES=$(gh api "repos/prusa3d/prusa-connect/releases/tags/${TAG}" --jq '.body // ""' 2>/dev/null || true)
+          python3 - "$TAG" "$VERSION" "$NOTES" << 'PY'
+          import datetime, html, re, sys
+
+          tag, version, notes = sys.argv[1], sys.argv[2], sys.argv[3].strip()
+          path = "prusa-connect.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              xml = f.read()
+
+          changelog = xml.split("<Changes>", 1)[-1].split("</Changes>", 1)[0]
+          if tag in changelog:
+              print(f"{tag} already in {path}; skipping XML update.")
+              sys.exit(0)
+
+          today = datetime.date.today().isoformat()
+          xml = re.sub(r"<Date>.*?</Date>", f"<Date>{today}</Date>", xml, count=1, flags=re.S)
+
+          lines = [line.strip() for line in notes.splitlines() if line.strip()]
+          summary = "\n".join(html.escape(line, quote=False) for line in lines[:20])
+          if not summary:
+              summary = f"- Updated upstream Prusa Connect image to {html.escape(tag, quote=False)}."
+
+          entry = f"\n### {today} ({html.escape(tag, quote=False)})\n{summary}\n"
+          xml = re.sub(r"(<Changes>)", r"\1" + entry, xml, count=1)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(xml)
+          print(f"Updated {path} with {tag} ({today}).")
+          PY
+
+          if ! git diff --quiet prusa-connect.xml; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add prusa-connect.xml
+            git commit -m "chore: update prusa-connect.xml changelog for ${TAG} [skip ci]"
+            git push
+          fi
