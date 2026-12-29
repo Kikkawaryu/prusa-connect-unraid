@@ -120,5 +120,14 @@ jobs:
           tags: |
             ghcr.io/kikkawaryu/prusa-connect:latest
             ghcr.io/kikkawaryu/prusa-connect:${{ steps.release.outputs.tag }}
+            ghcr.io/kikkawaryu/prusa-connect:${{ steps.release.outputs.version }}
+          labels: |
+            org.opencontainers.image.title=Prusa Connect (Unraid)
+            org.opencontainers.image.description=Self-hosted local Prusa Connect server for Unraid
+            org.opencontainers.image.source=https://github.com/Kikkawaryu/prusa-connect-unraid
+            org.opencontainers.image.url=https://github.com/prusa3d/prusa-connect
+            org.opencontainers.image.version=${{ steps.release.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.event.head_commit.timestamp || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
