@@ -1,4 +1,4 @@
-  name: Build and Push Prusa Connect
+name: Build and Push Prusa Connect
 
 on:
   schedule:
